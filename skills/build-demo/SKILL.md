@@ -14,6 +14,24 @@ A demo is a story: why this exists, what it does for someone, and the best of wh
 
 Everything runs locally. Tools and the voice live in `~/Library/Application Support/build-demo` (`$BD` below), never in a repo. Run `scripts/setup.sh` once (it's idempotent).
 
+## Time box
+
+A demo is done when it's sent, not when it's perfect. **The whole job gets 30 minutes** of wall-clock time from the first step, unless the user gave another limit. Note the start time (`date`) and check it at the start of each step.
+
+| Step | Budget |
+| --- | --- |
+| 1. What was built | 3 min |
+| 2. Script, shown to the user | 5 min |
+| 3. Voice: sample, then narrate | 5 min (a new recording from the user isn't counted) |
+| 4. Capture | 12 min |
+| 5. Compose and send | 5 min |
+
+- **Two takes per scene, at most.** If a shot is still wrong after its second take, use the better take, or a title card saying what it shows, and list it as a known issue.
+- **Don't fix the product to make the demo look better.** A bug the capture runs into goes on the known-issues list for the user. Change product code only when the user asks, and those minutes still count.
+- **One full end-to-end run,** then reshoot only the scenes that need it. Don't rerun the whole flow to fix one shot.
+- **At the limit, stop and deliver** what exists: the MP4 if it composes, else the script, the shots and the narration. Include the known issues and the time spent. Ask before going past the limit, saying what more time would buy.
+- **A shared app or server another session is using:** don't restart it. Run your own copy, or wait for them to finish and say so.
+
 ## 1. Find out what was built, and why
 
 Gather before writing anything:
@@ -64,14 +82,14 @@ Write `scenes.mjs` in the working folder using `scripts/capture-lib.mjs` (Playwr
 - Drive the real app the way the script says, with the same inputs.
 - Wait for the state the line describes, not a fixed time: spinners gone, the reframe done, the result rendered. Slow AI steps can take minutes; give `idle` a long `maxMs`.
 - Where a line depends on what the app returned (a suggestion's number), read it from the page and adjust the line's words to match.
-- **Look at every shot** (Read the PNG) before composing. Retake any caught mid-transition, empty, or not matching its line.
+- **Look at every shot** (Read the PNG) before composing. Retake any caught mid-transition, empty, or not matching its line, within the two takes the time box allows.
 - Use your own worktree and server if another session shares the checkout, and stop servers by exact name (`pkill -x name`).
 
 ## 5. Compose and deliver
 
 `"$BD/bin/compose" script.json shots/ audio/ demo.mp4` shows each shot for as long as its line runs (with a short beat before and after), at 1920 px with the narration under it.
 
-Check the length and play the start, then send the MP4 (SendUserFile) with one line on what's in it.
+Check the length and play the start, then send the MP4 (SendUserFile) with one line on what's in it, the time it took, and any known issues from the time box.
 
 To record it live instead, `"$BD/bin/prompter" script.json` puts each line at the MacBook's notch: ⌃⌥→ next, ⌃⌥← back, ⌃⌥Q quit. It's hidden from screen capture; check that with the user's recorder.
 
