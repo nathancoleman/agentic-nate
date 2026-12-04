@@ -65,11 +65,15 @@ Show the user the script and adjust before narrating or capturing: words are che
 
 The narration is the user's own voice, cloned locally with Qwen3-TTS 1.7B. Only ever clone the voice of the person you're working for, with their go-ahead.
 
-- **No reference yet** (`$BD/voice/reference.wav` missing): ask the user to read this aloud, starting as soon as it says "Recording now", the way they'd pitch it to a colleague (the clone copies their energy):
+- **No reference yet** (`$BD/voice/reference.wav` missing): ask the user to read this aloud, about 90 seconds at a natural pace, starting as soon as it says "Recording now", the way they'd pitch it to a colleague. The clone copies their energy, and a longer, varied sample (questions, lists, numbers, a bit of excitement) clones better than a short one:
 
   > I've been walking land with buyers for years, and the first question is always the same: where does the property line actually run? So we start at the road, follow the fence along the creek, and stop at the old barn on the hill. From up there you can see the pond, the hay field and the tree line to the north. That's what a good map should show you before you ever get out of the truck.
+  >
+  > Last spring I listed a ranch outside of town: two hundred and eighty acres, three ponds, a creek that runs all year, and a farmhouse that's been in the same family since nineteen fifty-two. The first buyer who called asked me three things. How much of it floods? Can I build a second house by the pond? And where does the road easement go? I didn't have to guess, because the map already answered all three.
+  >
+  > Honestly, that's the part I love. Not the paperwork, not the photos, but watching someone stand on a hill and realize the place they've been picturing is real. A good map gets them there faster. It shows the gates, the trails and the barns, and it leaves out the clutter. Then they can spend their time on what matters: is this the place?
 
-  Give them `"$BD/bin/record" <dir>/raw.wav 35` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said.
+  Give them `"$BD/bin/record" <dir>/raw.wav 100` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said. Use whatever they read, even if they stop early; at least 30 seconds works, 90 is better.
 - **Sample before narrating everything.** Narrate one line (`--only <id>`) and send it. If it's flat, offer takes at `--temperature 1.0` and `1.25` (higher is livelier). Nathan chose **1.25**, the default. A livelier re-recording helps more than any setting.
 - **Narrate:** `"$BD/venv/bin/python" -I scripts/narrate.py script.json audio/`. It retakes any line whose transcription drifts and flags lines worth a listen. Redo a line with `--only id`.
 

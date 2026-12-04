@@ -34,8 +34,8 @@ if not loud:
 a, b = max(0, loud[0] - 3), min(len(rms), loud[-1] + 5)
 speech = samples[a * win : b * win]
 secs = len(speech) / rate
-if secs < 8:
-    print(f"Only {secs:.1f} s of speech: 15-30 s clones better.", file=sys.stderr)
+if secs < 30:
+    print(f"Only {secs:.1f} s of speech: about 90 s clones better.", file=sys.stderr)
 
 out = os.path.join(voice, "reference.wav")
 with wave.open(out, "wb") as o:
