@@ -1,0 +1,86 @@
+---
+name: build-demo
+description: Builds a narrated demo video of work that's been done, on this Mac: works out what shipped and why (merged PRs, the conversation, the meeting or Slack thread that started it), writes a short script that tells that story and shows off features beyond the main flow, narrates it in the user's own cloned voice (Qwen3-TTS, fully local), captures the real app screen by screen with Playwright, and composes an MP4. Also offers a notch teleprompter for recording it live. Use when someone says "make a demo of this", "record a demo video", "build a demo from what we did", "narrate a walkthrough", or wants to show a stakeholder what changed.
+compatibility: claude-code
+metadata:
+  audience: engineers
+  scope: demos
+  platform: macOS on Apple Silicon
+---
+
+# Build a demo
+
+A demo is a story: why this exists, what it does for someone, and the best of what was built, shown in the real app and narrated in the user's voice. Aim for 2–4 minutes.
+
+Everything runs locally. Tools and the voice live in `~/Library/Application Support/build-demo` (`$BD` below), never in a repo. Run `scripts/setup.sh` once (it's idempotent).
+
+## 1. Find out what was built, and why
+
+Gather before writing anything:
+
+- **What shipped.** Merged PRs and commits for the work: in this conversation, or `gh pr list --state merged --author @me --search "merged:>=<date>"` in each repo touched. Read each PR's *Why* and *What*. List every user-visible change.
+- **Why it exists.** The meeting, Slack thread or ticket that started it, and who asked. Search meeting notes (e.g. Granola) and Slack for the feature's name and the people involved. A demo that opens with the real reason ("This morning Matt and I talked about…") lands better than one that opens on features.
+- **How it's built**, in one sentence a non-engineer follows.
+- **Where it runs**: the URL or dev server, and a test account or signed-in session. Use staging or local with test data, never production customer data.
+
+## 2. Write the story
+
+Shape:
+
+1. **Why** (1–2 lines): the problem and who raised it, from step 1. Title cards.
+2. **How** (1 line): what it's built on.
+3. **The main flow** (5–8 lines): one realistic task from start to finish, in the order a user would do it.
+4. **Beyond the main flow** (3–5 lines): features that shipped but the flow doesn't touch. Pick the most visual and surprising from the PR list (fixing a suggestion by number, a hidden panel, an alternative entry point). Always include these; they're what makes people ask for more.
+5. **Close** (1–2 lines): the bigger picture, and the product's tagline if it has one.
+
+Each line is one screen and one idea. Write it the way the user talks, in the first person ("So I just say so"), mostly under 30 words. Spell numbers the way they're said ("two hundred and seventy nine acres"). Don't name private individuals who appear in data (owners, neighbors); say "the neighbor's parcel".
+
+Write `script.json` in a working folder:
+
+```json
+[{ "id": "why", "say": "What the narrator says.", "action": "What's on screen or what to do (for the teleprompter)", "shows": "card | app" }]
+```
+
+Show the user the script and adjust before narrating or capturing: words are cheap to change now.
+
+## 3. Voice
+
+The narration is the user's own voice, cloned locally with Qwen3-TTS 1.7B. Only ever clone the voice of the person you're working for, with their go-ahead.
+
+- **No reference yet** (`$BD/voice/reference.wav` missing): ask the user to read this aloud, starting as soon as it says "Recording now", the way they'd pitch it to a colleague (the clone copies their energy):
+
+  > I've been walking land with buyers for years, and the first question is always the same: where does the property line actually run? So we start at the road, follow the fence along the creek, and stop at the old barn on the hill. From up there you can see the pond, the hay field and the tree line to the north. That's what a good map should show you before you ever get out of the truck.
+
+  Give them `"$BD/bin/record" <dir>/raw.wav 35` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said.
+- **Sample before narrating everything.** Narrate one line (`--only <id>`) and send it. If it's flat, offer takes at `--temperature 1.0` and `1.25` (higher is livelier). Nathan chose **1.25**, the default. A livelier re-recording helps more than any setting.
+- **Narrate:** `"$BD/venv/bin/python" -I scripts/narrate.py script.json audio/`. It retakes any line whose transcription drifts and flags lines worth a listen. Redo a line with `--only id`.
+
+Fallbacks, if the user doesn't want their voice cloned: Kokoro-82M through mlx-audio (preset voices, Apache-2.0). macOS Personal Voice sounds flat for narration.
+
+## 4. Capture
+
+Write `scenes.mjs` in the working folder using `scripts/capture-lib.mjs` (Playwright with 2x screenshots, title cards and an idle wait), one `shot(id)` per script line. Then run it with `node scenes.mjs`.
+
+- Drive the real app the way the script says, with the same inputs.
+- Wait for the state the line describes, not a fixed time: spinners gone, the reframe done, the result rendered. Slow AI steps can take minutes; give `idle` a long `maxMs`.
+- Where a line depends on what the app returned (a suggestion's number), read it from the page and adjust the line's words to match.
+- **Look at every shot** (Read the PNG) before composing. Retake any caught mid-transition, empty, or not matching its line.
+- Use your own worktree and server if another session shares the checkout, and stop servers by exact name (`pkill -x name`).
+
+## 5. Compose and deliver
+
+`"$BD/bin/compose" script.json shots/ audio/ demo.mp4` shows each shot for as long as its line runs (with a short beat before and after), at 1920 px with the narration under it.
+
+Check the length and play the start, then send the MP4 (SendUserFile) with one line on what's in it.
+
+To record it live instead, `"$BD/bin/prompter" script.json` puts each line at the MacBook's notch: ⌃⌥→ next, ⌃⌥← back, ⌃⌥Q quit. It's hidden from screen capture; check that with the user's recorder.
+
+## Files
+
+- `scripts/setup.sh`: the venv (mlx-audio) and the Swift tools, into `$BD`.
+- `scripts/record.swift`: records the microphone to 24 kHz mono WAV after a countdown.
+- `scripts/prepare_voice.py`: trims and transcribes a recording into the voice reference.
+- `scripts/narrate.py`: narrates `script.json` in the cloned voice and checks each line.
+- `scripts/capture-lib.mjs`: Playwright helpers for a scenes file.
+- `scripts/compose.swift`: stills plus narration into an MP4 (AVFoundation, no ffmpeg).
+- `scripts/prompter.swift`: the notch teleprompter.
