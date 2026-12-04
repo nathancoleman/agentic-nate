@@ -16,15 +16,15 @@ Everything runs locally. Tools and the voice live in `~/Library/Application Supp
 
 ## Time box
 
-A demo is done when it's sent, not when it's perfect. **The whole job gets 60 minutes** of wall-clock time from the first step, unless the user gave another limit. Note the start time (`date`) and check it at the start of each step.
+A demo is done when it's sent, not when it's perfect. **The whole job gets 30 minutes** of wall-clock time from the first step, unless the user gave another limit. Note the start time (`date`) and check it at the start of each step.
 
 | Step | Budget |
 | --- | --- |
-| 1. What was built | 5 min |
-| 2. Script, shown to the user | 10 min |
-| 3. Voice: sample, then narrate | 10 min (a new recording from the user isn't counted) |
-| 4. Capture | 25 min |
-| 5. Compose and send | 10 min |
+| 1. What was built | 3 min |
+| 2. Script, shown to the user | 5 min |
+| 3. Voice: sample, then narrate | 5 min (a new recording from the user isn't counted) |
+| 4. Capture | 12 min |
+| 5. Compose and send | 5 min |
 
 - **Two takes per scene, at most.** If a shot is still wrong after its second take, use the better take, or a title card saying what it shows, and list it as a known issue.
 - **Don't fix the product to make the demo look better.** A bug the capture runs into goes on the known-issues list for the user. Change product code only when the user asks, and those minutes still count.

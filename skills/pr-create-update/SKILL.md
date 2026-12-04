@@ -50,6 +50,16 @@ Use this skill when creating or updating a pull request, or restructuring large 
 - Do not include internal state transitions or intermediate steps that are not present in the final PR diff.
 - During review-driven iterations, favor precise edits over broad refactors unless a refactor is required for correctness, safety, or maintainability.
 
+## Screenshots
+- Include screenshots in the PR body whenever the change has something worth seeing: UI changes, rendered output (maps, charts, diagrams, emails, PDFs), CLI/TUI output changes, or visual bug fixes. Skip them for backend-only logic, refactors, dependency bumps, config, tests, and skill/doc text edits where there is nothing to look at.
+- For changes to existing UI, show before and after (a two-column table or labeled pair of images). For new UI, show the key states (default, empty/error, and any interactive state the change introduces). Keep it to the few images that explain the change.
+- Capture them from the real running app (use the `run` skill or the repo's dev server), using the browser tools, or the iOS simulator for mobile. Use seed/test data only — review every screenshot before embedding and never include real customer data, emails, tokens, or secrets.
+- GitHub has no API for uploading PR images, and screenshots should not be committed to the branch unless the repo already has a convention for it. Instead, after the PR exists: open its page in Claude in Chrome, take the screenshot, and drop it onto the PR page's comment box with `upload_image` so GitHub hosts it and inserts a `user-attachments` markdown link. Read the link out of the textarea, discard the unsubmitted comment (do not post it), and put the image in the PR body with `gh pr edit`.
+- If the upload can't be completed (no Chrome access, not logged in), say so, save the screenshots to the scratchpad, and give the user their paths so they can drag them in — don't commit them or leave broken image links in the body.
+- Place images right after the summary, with a short caption each saying what the reader is looking at. Add alt text.
+- In a stack, each PR gets only the screenshots for its own change.
+- Never remove or rewrite existing screenshots on later edits (see "Update behavior on every push"). If a push makes one stale, add an updated screenshot below it and tell the user the old one is outdated so they can decide whether to drop it.
+
 ## Update behavior on every push
 - Whenever updates are pushed to a PR, re-check whether the title and body still match the current diff and intent.
 - Update the title and body whenever appropriate to prevent stale reviewer context.
@@ -67,4 +77,5 @@ Use this skill when creating or updating a pull request, or restructuring large 
 ## Final output
 - Provide the PR URL.
 - Confirm Auto-fix was turned on for the PR.
+- State whether screenshots were included, or why not (nothing visual to show, or upload blocked — with the saved file paths).
 - Provide a short readiness summary with: scope, validations run, notable risks, and stack position (from `gh stack view`, if applicable).
