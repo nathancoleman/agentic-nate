@@ -1,11 +1,11 @@
 ---
 name: build-demo
-description: Builds a narrated demo video of work that's been done, on this Mac: works out what shipped and why (merged PRs, the conversation, the meeting or Slack thread that started it), writes a short script that tells that story and shows off features beyond the main flow, narrates it in the user's own cloned voice (Qwen3-TTS, fully local), captures the real app screen by screen with Playwright, and composes an MP4. Also offers a notch teleprompter for recording it live. Use when someone says "make a demo of this", "record a demo video", "build a demo from what we did", "narrate a walkthrough", or wants to show a stakeholder what changed.
+description: 'Builds a narrated demo video of work that's been done, on this Mac: works out what shipped and why (merged PRs, the conversation, the meeting or Slack thread that started it), writes a short script that tells that story and shows off features beyond the main flow, narrates it in the user's own cloned voice (Qwen3-TTS, fully local), captures the real app screen by screen with Playwright, and composes an MP4. Also offers a notch teleprompter for recording it live. Use when someone says "make a demo of this", "record a demo video", "build a demo from what we did", "narrate a walkthrough", or wants to show a stakeholder what changed.'
 compatibility: claude-code
 metadata:
   audience: engineers
   scope: demos
-  platform: macOS on Apple Silicon
+  platform: 'macOS on Apple Silicon'
 ---
 
 # Build a demo
