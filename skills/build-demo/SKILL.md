@@ -31,6 +31,7 @@ A demo is done when it's sent, not when it's perfect. **The whole job gets 30 mi
 - **One full end-to-end run,** then reshoot only the scenes that need it. Don't rerun the whole flow to fix one shot.
 - **At the limit, stop and deliver** what exists: the MP4 if it composes, else the script, the shots and the narration. Include the known issues and the time spent. Ask before going past the limit, saying what more time would buy.
 - **A shared app or server another session is using:** don't restart it. Run your own copy, or wait for them to finish and say so.
+- **A short limit from the user ("you have 5 minutes"):** first send a cut composed from what's already on disk, then improve it and send each better version as it's ready (v2, v3, …), saying what changed. Never let the limit pass with nothing sent. Work that takes longer than the limit (a slow live scan) runs in the background while you compose with the best shots you have; swap in the new ones when they land.
 
 ## 1. Find out what was built, and why
 
@@ -39,6 +40,7 @@ Gather before writing anything:
 - **What shipped.** Merged PRs and commits for the work: in this conversation, or `gh pr list --state merged --author @me --search "merged:>=<date>"` in each repo touched. Read each PR's *Why* and *What*. List every user-visible change.
 - **Why it exists.** The meeting, Slack thread or ticket that started it, and who asked. Search meeting notes (e.g. Granola) and Slack for the feature's name and the people involved. A demo that opens with the real reason ("This morning Matt and I talked about…") lands better than one that opens on features.
 - **How it's built**, in one sentence a non-engineer follows.
+- **Who helped.** The person it was designed with, and the people whose knowledge went into what it's built on (e.g. the team whose skills a feature uses). Ask the user if it isn't clear. The script credits them by name, and so does the closing card.
 - **Where it runs**: the URL or dev server, and a test account or signed-in session. Use staging or local with test data, never production customer data.
 
 ## 2. Write the story
@@ -48,10 +50,13 @@ Shape:
 1. **Why** (1–2 lines): the problem and who raised it, from step 1. Title cards.
 2. **How** (1 line): what it's built on.
 3. **The main flow** (5–8 lines): one realistic task from start to finish, in the order a user would do it.
-4. **Beyond the main flow** (3–5 lines): features that shipped but the flow doesn't touch. Pick the most visual and surprising from the PR list (fixing a suggestion by number, a hidden panel, an alternative entry point). Always include these; they're what makes people ask for more.
-5. **Close** (1–2 lines): the bigger picture, and the product's tagline if it has one.
+4. **Beyond the main flow** (3–5 lines): features that shipped but the flow doesn't touch. Pick the most visual and surprising from the PR list (fixing a suggestion by number, a hidden panel, an alternative entry point). Always include these; they're what makes people ask for more. A headline feature (a "do it all for me" button) is never optional: show it live, from the click to the finished result.
+5. **Credit** (1 line): the collaborators from step 1, over the result their work made possible.
+6. **Close** (1–2 lines): the bigger picture, over a **summary card** listing what was built, with the collaborators' names. Always end on this card.
 
-Each line is one screen and one idea. Write it the way the user talks, in the first person ("So I just say so"), mostly under 30 words. Spell numbers the way they're said ("two hundred and seventy nine acres"). Don't name private individuals who appear in data (owners, neighbors); say "the neighbor's parcel".
+Where a click opens a set of choices (a "Curate your map" menu), add a line and a shot of those choices, at the point in the flow where the user would see them, so viewers know what's possible.
+
+Each line is one screen and one idea. Write it the way the user talks, in the first person ("So I just say so"), mostly under 30 words. Read each line aloud in your head: if it sounds like a slide ("One button: Make the map for me." "Now the other path from my call with Matt: do it for me."), rewrite it as a sentence they'd say to a colleague ("The other way is to let it do the whole thing, so I just click Make the map for me."). Don't attribute complaints or pain points to colleagues ("Matt said photos hurt most today"); say what got better ("Adding photos can be a lot less complex"). Spell numbers the way they're said ("two hundred and seventy nine acres"). Don't name private individuals who appear in data (owners, neighbors); say "the neighbor's parcel".
 
 Write `script.json` in a working folder:
 
@@ -74,6 +79,7 @@ The narration is the user's own voice, cloned locally with Qwen3-TTS 1.7B. Only 
   > Honestly, that's the part I love. Not the paperwork, not the photos, but watching someone stand on a hill and realize the place they've been picturing is real. A good map gets them there faster. It shows the gates, the trails and the barns, and it leaves out the clutter. Then they can spend their time on what matters: is this the place?
 
   Give them `"$BD/bin/record" <dir>/raw.wav 100` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said. Use whatever they read, even if they stop early; at least 30 seconds works, 90 is better.
+- **More sample helps.** If the clone sounds off, offer a new recording of about 60 seconds that uses the demo's own words (product names, the numbers in the script, the feature names), so it learns how they say them. Back up the current `reference.wav` and `reference.txt` before `prepare_voice.py` replaces them.
 - **Sample before narrating everything.** Narrate one line (`--only <id>`) and send it. If it's flat, offer takes at `--temperature 1.0` and `1.25` (higher is livelier). Nathan chose **1.25**, the default. A livelier re-recording helps more than any setting.
 - **Narrate:** `"$BD/venv/bin/python" -I scripts/narrate.py script.json audio/`. It retakes any line whose transcription drifts and flags lines worth a listen. Redo a line with `--only id`.
 
@@ -86,14 +92,20 @@ Write `scenes.mjs` in the working folder using `scripts/capture-lib.mjs` (Playwr
 - Drive the real app the way the script says, with the same inputs.
 - Wait for the state the line describes, not a fixed time: spinners gone, the reframe done, the result rendered. Slow AI steps can take minutes; give `idle` a long `maxMs`.
 - Where a line depends on what the app returned (a suggestion's number), read it from the page and adjust the line's words to match.
+- **Keep the story's state consistent.** Each shot shows the app in the state the story has reached by that line. Once something changes on screen (parcels merged into one boundary, a house pinned), no later shot may show the old state, and a shot meant for before the change must show the state before it. Capture the main flow in story order in one run, rather than reusing older shots that don't match. Also check other views of the same state: one view can still draw the old state (Preview Map drew each parcel's outline after a merge). Cut that shot and add the view to the known issues.
+- **Run slow flows in parallel.** An AI step can take 8 minutes. Run independent flows (the main flow, the "do it for me" flow) as separate background scripts, each on its own fresh map in its own browser, and let them finish while you work on the script or voice.
+- **Live runs create real records** (maps, tours) in staging. List their ids for the user at the end.
+- **Title cards made outside `capture-lib.mjs`** need its SwiftShader launch flags, or the headless page renders tiled.
 - **Look at every shot** (Read the PNG) before composing. Retake any caught mid-transition, empty, or not matching its line, within the two takes the time box allows.
-- Use your own worktree and server if another session shares the checkout, and stop servers by exact name (`pkill -x name`).
+- Use your own worktree and server if another session shares the checkout, and stop servers by exact name (`pkill -x name`). Before capturing, check whether another session is already capturing into the same folder (`pgrep -fl "node capture"`). If one is, write to a folder of your own rather than running a second capture over its files.
 
 ## 5. Compose and deliver
 
-`"$BD/bin/compose" script.json shots/ audio/ demo.mp4` shows each shot for as long as its line runs (with a short beat before and after), at 1920 px with the narration under it.
+`"$BD/bin/compose" script.json shots/ audio/ demo.mp4` shows each shot for as long as its line runs (with a short beat before and after), at 1920 px with the narration under it. It finds each line's screenshot by the line's id (`shots/<id>.png`). To show one screenshot under two lines, copy it to both ids. To drop a scene, remove its line from the script you pass in.
 
 Check the length and play the start, then send the MP4 (SendUserFile) with one line on what's in it, the time it took, and any known issues from the time box.
+
+Then offer to draft the announcement post in the channel they name: a short explanation of why the feature exists, who it was built with, and what the video shows. A Slack draft can't hold files, so tell them to attach the MP4 before sending it.
 
 To record it live instead, `"$BD/bin/prompter" script.json` puts each line at the MacBook's notch: ⌃⌥→ next, ⌃⌥← back, ⌃⌥Q quit. It's hidden from screen capture; check that with the user's recorder.
 
