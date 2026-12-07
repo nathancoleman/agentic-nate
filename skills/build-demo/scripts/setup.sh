@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sets up the build-demo tools on this Mac (Apple Silicon), once:
-#   - a Python venv with mlx-audio (Qwen3-TTS for the voice, Parakeet to check it)
+#   - a Python venv with mlx-audio (Parakeet, to check the narration)
+#   - a check for the Voicebox app, which narrates in the cloned voice
 #   - the Swift tools: record, compose, prompter
 # Everything lives in ~/Library/Application Support/build-demo, outside any repo.
 # Re-running it is safe; it skips what's there.
@@ -31,6 +32,12 @@ done
 # Playwright drives the app for screenshots; any installed playwright-core works.
 if ! ls "$HOME"/Library/Caches/ms-playwright/chromium-* >/dev/null 2>&1; then
 	echo "No Playwright Chromium found: run 'npx playwright install chromium' if you'll capture screens." >&2
+fi
+
+if [ -d /Applications/Voicebox.app ]; then
+	echo "Voicebox: installed"
+else
+	echo "No Voicebox app: narration needs it (see SKILL.md, Voice)." >&2
 fi
 
 if [ -f "$home/voice/reference.wav" ] && [ -f "$home/voice/reference.txt" ]; then
