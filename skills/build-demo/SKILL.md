@@ -1,6 +1,6 @@
 ---
 name: build-demo
-description: 'Builds a narrated demo video of work that's been done, on this Mac: works out what shipped and why (merged PRs, the conversation, the meeting or Slack thread that started it), writes a short script that tells that story and shows off features beyond the main flow, narrates it in the user's own cloned voice (Qwen3-TTS, fully local), captures the real app screen by screen with Playwright, and composes an MP4. Also offers a notch teleprompter for recording it live. Use when someone says "make a demo of this", "record a demo video", "build a demo from what we did", "narrate a walkthrough", or wants to show a stakeholder what changed.'
+description: 'Builds a narrated demo video of work that''s been done, on this Mac: works out what shipped and why (merged PRs, the conversation, the meeting or Slack thread that started it), writes a short script that tells that story and shows off features beyond the main flow, narrates it in the user''s own cloned voice (Voicebox, fully local), captures the real app screen by screen with Playwright, and composes an MP4. Also offers a notch teleprompter for recording it live. Use when someone says "make a demo of this", "record a demo video", "build a demo from what we did", "narrate a walkthrough", or wants to show a stakeholder what changed.'
 compatibility: claude-code
 metadata:
   audience: engineers
@@ -12,7 +12,7 @@ metadata:
 
 A demo is a story: why this exists, what it does for someone, and the best of what was built, shown in the real app and narrated in the user's voice. Aim for 2–4 minutes.
 
-Everything runs locally. Tools and the voice live in `~/Library/Application Support/build-demo` (`$BD` below), never in a repo. Run `scripts/setup.sh` once (it's idempotent).
+Everything runs locally. Tools and the voice live in `~/Library/Application Support/build-demo` (`$BD` below), never in a repo. Run `scripts/setup.sh` once (it's idempotent). Narration also needs the Voicebox app (below).
 
 ## Time box
 
@@ -68,7 +68,10 @@ Show the user the script and adjust before narrating or capturing: words are che
 
 ## 3. Voice
 
-The narration is the user's own voice, cloned locally with Qwen3-TTS 1.7B. Only ever clone the voice of the person you're working for, with their go-ahead.
+The narration is the user's own voice, cloned locally in the [Voicebox](https://github.com/jamiepine/voicebox) app (Qwen3-TTS 1.7B on MLX; Nathan found it sounds much better than calling Qwen3-TTS directly). Only ever clone the voice of the person you're working for, with their go-ahead.
+
+- **Voicebox:** `narrate.py` talks to its local API on `127.0.0.1:17493` and opens the app if it isn't running. If `/Applications/Voicebox.app` is missing, tell the user: it's a free, open-source (GPL-3.0) Mac app from github.com/jamiepine/voicebox, about 640 MB, plus a 4.3 GB Qwen TTS 1.7B model it downloads on first run. Install only with their OK. The user never needs its UI: the script makes and uses a profile called `build-demo`.
+- **It plays as it generates.** With Voicebox's *autoplay on generate* setting on (the default), every take plays on the Mac's speakers. Tell the user before narrating, so they can turn it off in Voicebox's settings.
 
 - **No reference yet** (`$BD/voice/reference.wav` missing): ask the user to read this aloud, about 90 seconds at a natural pace, starting as soon as it says "Recording now", the way they'd pitch it to a colleague. The clone copies their energy, and a longer, varied sample (questions, lists, numbers, a bit of excitement) clones better than a short one:
 
@@ -78,12 +81,14 @@ The narration is the user's own voice, cloned locally with Qwen3-TTS 1.7B. Only 
   >
   > Honestly, that's the part I love. Not the paperwork, not the photos, but watching someone stand on a hill and realize the place they've been picturing is real. A good map gets them there faster. It shows the gates, the trails and the barns, and it leaves out the clutter. Then they can spend their time on what matters: is this the place?
 
-  Give them `"$BD/bin/record" <dir>/raw.wav 100` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said. Use whatever they read, even if they stop early; at least 30 seconds works, 90 is better.
+  Give them `"$BD/bin/record" <dir>/raw.wav 100` to run. Then `"$BD/venv/bin/python" -I scripts/prepare_voice.py <dir>/raw.wav` trims the silence and transcribes what they said. Use whatever they read, even if they stop early; at least 30 seconds works, 90 is better. Voicebox clones from at most 30 s, so `narrate.py` cuts `voicebox.wav` and `voicebox.txt` from the reference's first 28 s (ending at a pause) and clones that. To clone from a different stretch, replace those two files (`voicebox.txt` is exactly what the clip says); a newer `reference.wav` makes a new cut.
 - **More sample helps.** If the clone sounds off, offer a new recording of about 60 seconds that uses the demo's own words (product names, the numbers in the script, the feature names), so it learns how they say them. Back up the current `reference.wav` and `reference.txt` before `prepare_voice.py` replaces them.
-- **Sample before narrating everything.** Narrate one line (`--only <id>`) and send it. If it's flat, offer takes at `--temperature 1.0` and `1.25` (higher is livelier). Nathan chose **1.25**, the default. A livelier re-recording helps more than any setting.
-- **Narrate:** `"$BD/venv/bin/python" -I scripts/narrate.py script.json audio/`. It retakes any line whose transcription drifts and flags lines worth a listen. Redo a line with `--only id`.
+- **Sample before narrating everything.** Narrate one line (`--only <id>`) and send it. If it's flat, a livelier recording helps more than anything else (Voicebox has no temperature setting). Nathan's `voicebox.wav` is his 24-second sample, which he preferred.
+- **Narrate:** `"$BD/venv/bin/python" -I scripts/narrate.py script.json audio/`. It retakes any line whose transcription drifts (Parakeet, locally) and flags lines worth a listen. Redo a line with `--only id`. Expect about 1.6× the audio's length: 20 lines took 5 minutes, so run a full script in the background while you capture.
 
-Fallbacks, if the user doesn't want their voice cloned: Kokoro-82M through mlx-audio (preset voices, Apache-2.0). macOS Personal Voice sounds flat for narration.
+Voicebox also has MCP tools (`voicebox_clone_voice`, `voicebox_speak` at `http://127.0.0.1:17493/mcp/`), but `narrate.py` uses its REST API instead, for fixed seeds, retakes and the WAV files.
+
+Fallbacks, if the user doesn't want their voice cloned: a Voicebox preset voice (Kokoro or Qwen CustomVoice), saved as a preset profile named `build-demo`. macOS Personal Voice sounds flat for narration.
 
 ## 4. Capture
 
@@ -111,10 +116,10 @@ To record it live instead, `"$BD/bin/prompter" script.json` puts each line at th
 
 ## Files
 
-- `scripts/setup.sh`: the venv (mlx-audio) and the Swift tools, into `$BD`.
+- `scripts/setup.sh`: the venv (mlx-audio, for Parakeet transcription) and the Swift tools, into `$BD`, and checks for Voicebox.
 - `scripts/record.swift`: records the microphone to 24 kHz mono WAV after a countdown.
 - `scripts/prepare_voice.py`: trims and transcribes a recording into the voice reference.
-- `scripts/narrate.py`: narrates `script.json` in the cloned voice and checks each line.
+- `scripts/narrate.py`: narrates `script.json` in the cloned voice through Voicebox and checks each line.
 - `scripts/capture-lib.mjs`: Playwright helpers for a scenes file.
 - `scripts/compose.swift`: stills plus narration into an MP4 (AVFoundation, no ffmpeg).
 - `scripts/prompter.swift`: the notch teleprompter.
