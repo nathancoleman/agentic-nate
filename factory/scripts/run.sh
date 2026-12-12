@@ -20,6 +20,12 @@ pc() {
   fi
 }
 
+if [[ -z "${ANTHROPIC_API_KEY:-}" ]] && ! claude auth status 2>/dev/null | jq -e '.loggedIn' >/dev/null; then
+  echo "Claude Code is not logged in, so every factory agent run would fail with an access error." >&2
+  echo "Run 'claude auth login' (or set ANTHROPIC_API_KEY), then re-run make run." >&2
+  exit 1
+fi
+
 if [[ ! -f "$CONFIG" ]]; then
   log "no Paperclip instance found, onboarding"
   pc onboard --yes
